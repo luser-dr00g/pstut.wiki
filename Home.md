@@ -30,19 +30,34 @@ The execution environment consists of several stacks. The operand stack (often, 
     % Code examples in this tutorial will be presented
     % in a 3-column format:
     %
-    %          V-comment-sign
-    %code     '%' stack-contents   explanation
+    %            V-comment-sign
+    %code       '%' stack-contents   explanation
 
-    5          % 5               push the number 5
-    dup        % 5 5             duplicate top entry 
-    pop        % 5               discard top entry
-    4 3 2      % 5 4 3 2         push more numbers
-    1 index    % 5 4 3 2 3       duplicate arbitrary element  (0 index == dup)
-    2 copy     % 5 4 3 2 3 2 3   duplicate arbitrary number of elements  (1 copy == dup)
+    5            %  5                push the number 5
+    dup          %  5 5              duplicate top entry 
+    pop          %  5                discard top entry
+    4 3 2        %  5 4 3 2          push more numbers
+    1 index      %  5 4 3 2 3        duplicate arbitrary element  (0 index == dup)
+    2 copy       %  5 4 3 2 3 2 3    duplicate arbitrary number of elements  (1 copy == dup)
 
 The dictionary stack holds only dictionaries and is used for name spacing and storing program variables.
 
+    5 dict       %  dict             create a dict (with space for 5 key-value pairs)
+    begin        %                   push to dict stack
+    /a 12 def    %                   define name a as 12 in current dict
+    currentdict  %  dict             push top dict from dict stack to operand stack
+    end          %  dict             pop dict stack
+    pop          %
+
 The execution stack holds objects currently executing or suspended.
+
+    {2 2 add}    %  {2 2 add}        create procedure body
+    exec         %  4                execute (push to exec stack)
+    pop          %
+
+    { 1 2 exit
+      3 4 } loop %  1 2              'exit' in a loop pops the loop from the execstack
+
 
 The save stack and graphics-state stacks will be discussed later.
 
