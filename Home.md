@@ -62,3 +62,65 @@ The execution stack holds objects currently executing or suspended.
 The save stack and graphics-state stacks will be discussed later.
 
 
+# Data Structures
+
+Postscript has built-in arrays, strings, and dictionaries. For simple objects, it has integers, floats, and names, plus a few other objects like `mark` and `null` (which are also names defined in `systemdict` to yield those special objects).
+
+But a stack is such a useful structure, let's implement one of our own that we can use independently of the system stacks. A simple way is to encapsulate the data in a dictionary.
+
+    <<
+        /arr 10 array
+        /ptr -1
+    >>
+
+Here `ptr` is an integer which always indicates the top-of-stack (or -1 if empty). Pushing on the stack involves incrementing the ptr and storing the new value. As a good habit, we comment the procedure by illustrating its *stack effect* -- the objects it consumes and the objects it returns (or "-" if none). I also often write stack comments after each line while writing the code, as a mnemonic. But these can be in a much terser short-hand.
+
+    % <stack> any  stackpush  -
+    % push value on stack
+    /stackpush {  % s a
+        1 index /ptr get  % s a p
+        1 add             % s a p+=1        increment pointer value
+        3 copy            % s a p s a p
+        2 index /arr get  % s a p s a p R
+        3 1 roll          % s a p s R a p
+        exch              % s a p s R p a
+        put               % s a p s         put value in /arr
+        pop               % s a p
+        exch pop          % s p
+        /ptr exch put     %                 update /ptr
+    } def
+
+And the inverse operation, popping the top value from the stack procedes similarly.
+
+    % <stack>  stackpop  any
+    % pop value from stack
+    /stackpop {  % s
+        /ptr 2 copy         % s /ptr s /ptr
+        get                 % s /ptr ptr
+        2 index /arr get    % s /ptr ptr arr
+        1 index get         % s /ptr ptr any
+        4 1 roll            % any s /ptr ptr
+        1 sub               % any s /ptr ptr-=1
+        put                 % any
+    } def
+
+Here, I used a bit of strategy. Knowing that we'd need to update the pointer value later on, I left the `/ptr` name on the stack so the pieces `s /ptr ptr` were already in the correct order for the `put` later on. A similar technique is useful for some simple incrment/decrement functions for numeric variables.
+
+    % /var  ++  -
+    /++ {
+        dup   % /var /var
+        load  % /var var
+        1     % /var var 1
+        add   % /var var+1
+        store %
+    } def
+
+But back to the stack. If the stack is empty, attempting to pop it will attempt to fetch element -1 from the array which results in a `rangecheck` error. So we should add a `stackisempty` function to test-for-empty.
+
+    % <stack>  stackisempty  bool
+    % test whether stack is empty
+    /stackisempty {
+        /ptr get 0 ge
+    } def
+
+
