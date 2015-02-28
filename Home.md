@@ -4,9 +4,9 @@ On the assumption that there can never be too many tutorials, I've decided to wr
 
 # Syntax
 
-Technically, the stack-model and reverse-polish execution are part of the *semantics* of PostScript, not the syntax. Syntax only describes how objects are contructed from the input stream. The scanner reads non-whitespace characters upto the next whitespace or delimiter `(){}[]<>/` an attempts to interpret the token as a number. If the token does not conform to the syntax for an integer, floating-point, or radix number, then it is converted to a nametype object. A nametype object is like an interned string or atomic symbol. Then can be very cheaply compared for equality and used as dictionary keys.
+Technically, the stack-model and reverse-polish execution are part of the *semantics* of PostScript, not the syntax. Syntax only describes how objects are contructed from the input stream. The scanner reads non-whitespace characters upto the next whitespace or delimiter `(){}[]<>/` and attempts to interpret the token as a number. If the token does not conform to the syntax for an integer, floating-point, or radix number, then it is converted to a nametype object. A nametype object is like an interned string or atomic symbol. Then can be very cheaply compared for equality and used as dictionary keys.
 
-Strings are delimited by parens `()`. They may contain balanced parens, but any unbalanced one should be escaped with backslash `\`. Hex-strings are delimited by angled-brackets `<>`. There should be only digits A-F a-f or whitespace within a hex string.
+Strings are delimited by parens `()`. They may contain balanced parens, but any unbalanced ones should be escaped with backslash `\`. Hex-strings are delimited by angled-brackets `<>`. There should be only digits A-F a-f or whitespace within a hex string.
 
 Arrays are heterogeneous and their elements may be of any type, even other arrays nested to arbitrary depths.
 
@@ -20,7 +20,7 @@ Operator objects represent the basic actions that can be performed by the PostSc
 
 A comment is introduced by the percent sign `%` (unless it is quoted by being in a string object) and extends to the end of the line.
 
-A dictionary object may be created using doubled angle-brackets `<<` ... `>>` which enclose any number of *keyrvalue* pairs. A binary string may be specified in the ASCII85 encoding enclosed by the special delimiter sequences `<~` and `~>`. These last two features were added in Postscript Level 2.
+A dictionary object may be created using doubled angle-brackets `<<` ... `>>` which enclose any number of *key/value* pairs. A binary string may be specified in the ASCII85 encoding enclosed by the special delimiter sequences `<~` and `~>`. These last two features were added in Postscript Level 2.
 
 # Stacks
 
@@ -104,7 +104,7 @@ And the inverse operation, popping the top value from the stack procedes similar
         put                 % any
     } def
 
-Here, I used a bit of strategy. Knowing that we'd need to update the pointer value later on, I left the `/ptr` name on the stack so the pieces `s /ptr ptr` were already in the correct order for the `put` later on. A similar technique is useful for some simple incrment/decrement functions for numeric variables.
+Here, I used a bit of strategy. Knowing that we'd need to update the pointer value later on, I left the `/ptr` name on the stack so the pieces `s /ptr ptr` were already in the correct order for the `put` later on. A similar technique is useful for some simple increment/decrement functions for numeric variables.
 
     % /var  ++  -
     /++ {
@@ -120,7 +120,74 @@ But back to the stack. If the stack is empty, attempting to pop it will attempt 
     % <stack>  stackisempty  bool
     % test whether stack is empty
     /stackisempty {
-        /ptr get 0 ge
+        /ptr get 0 lt
+    } def
+
+Now that we have a data structure, let's do something with it. A standard, fun, and useful program is an expression evaluator. The Shunting-Yard algorithm uses a stack to store intermediate results as the calculation proceeds.
+
+So for the outer frame, we have the master procedure `evaluate` which accepts a string and yields the numeric result.
+
+    % (expression)  evaluate  number
+    /evaluate {
+    
+    } def
+
+The first step is to read a token from the string. We can use the postscript scanner for this, although it imposes some restrictions on the input format as we shall see.
+
+    (5 + 5) token  %  (+ 5) 5 true
+
+`token` returns a boolean on the top of stack indicating whether it could successfully read a token from the string. If `true`, it also returns the new token and the remaining string on the stack. If `false`, it also returns input string (with initial whitespace removed) but of course no new token. For our current purposes we'll assume correct input and `pop` the boolean. Next we need to do one of several things depending upon the type of token we have read.
+
+The type of an object may be discovered by using the `type` operator. It yields a nametype object which designates the type. A number can be an `integertype` or `realtype`. A punctuation symbol (if surrounded by whitespace) will be returned as a nametype object. So to deal with numbers and punctuation (our expressions's arithmetic operators) we need to handle 3 cases. And we can do this conveniently by defining procedures with the names `integertype` `realtype` and `nametype` and simply executing the typename to call the correct procedure. Conveniently for this purpose, the `type` operator returns its result as an executable name.
+
+So for a number, we'll actually do nothing at all. Just leave it on the operand stack. But for an arithmetic operator (a nametype object), we push it onto our custom stack. The operator itself we can define to perform its action. So the halfway-written function looks like this:
+
+    % (expression)  evaluate  number
+    /evaluate {
+        <<
+            /evstack << /arr 10 array /ptr -1 >>
+            /integertype { }   % do nothing
+            /realtype 1 index  % duplicate the integertype procedure
+            /nametype { evstack exch stackpush }
+            /+ { add }
+        >> begin
+
+        { % (str)
+            token pop  % (rem) tok
+            dup type exec
+
+        } loop
+        end
+    } def
+
+And, I actually changed my mind about popping the boolean because that's a good way to get out of the loop. We juggle the remaining string off of the stack by defining it as the name `rem` and restoring it to the stack before the loop ends, so it's there again at the top of the next iteration. This version executes expressions strictly right-to-left after the whole expression has been parsed.
+
+    % (expression)  evaluate  number
+    /evaluate {
+        <<
+            /evstack << /arr 10 array /ptr -1 >>
+            /integertype { }   % do nothing
+            /realtype 1 index  % duplicate the integertype procedure
+            /nametype { evstack exch stackpush }
+            /+ { add }
+            /- { sub }
+            /* { mul }
+            /  { div } % a bare slash yields a null-name
+        >> begin
+        dup print ( = ) print
+
+        { % (str)
+            token not {exit} if  % (rem) tok
+            exch /rem exch def
+            dup type exec
+            rem
+        } loop
+        {
+            evstack stackisempty { exit } if
+            evstack stackpop exec
+        } loop
+        dup =
+        end
     } def
 
 
