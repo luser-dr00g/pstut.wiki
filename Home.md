@@ -132,7 +132,7 @@ So for the outer frame, we have the master procedure `evaluate` which accepts a 
     
     } def
 
-The first step is to read a token from the string. We can use the postscript scanner for this, although it imposes some restrictions on the input format as we shall see.
+The first step is to read a token from the string. We can use the postscript scanner for this, although it imposes some restrictions on the input format: in particular, the arithmetic operators must be surrounded by whitespace in order to be properly delimited for the postscript scanner. 
 
     (5 + 5) token  %  (+ 5) 5 true
 
