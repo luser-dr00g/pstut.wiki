@@ -68,10 +68,10 @@ Postscript has built-in arrays, strings, and dictionaries. For simple objects, i
 
 But a stack is such a useful structure, let's implement one of our own that we can use independently of the system stacks. A simple way is to encapsulate the data in a dictionary.
 
-    <<
-        /arr 10 array
-        /ptr -1
-    >>
+    <<                  %  mark
+        /arr 10 array   %  mark /arr -array-
+        /ptr -1         %  mark /arr -array- /ptr -1
+    >>                  %  -dict-
 
 Here `ptr` is an integer which always indicates the top-of-stack (or -1 if empty). Pushing on the stack involves incrementing the ptr and storing the new value. As a good habit, we comment the procedure by illustrating its *stack effect* -- the objects it consumes and the objects it returns (or "-" if none). I also often write stack comments after each line while writing the code, as a mnemonic. But these can be in a much terser short-hand.
 
