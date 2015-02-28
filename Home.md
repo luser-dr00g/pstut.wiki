@@ -192,3 +192,71 @@ And, I actually changed my mind about popping the boolean because that's a good 
 
 The functions defined so far are available in [sy-eval.ps](https://github.com/luser-dr00g/pstut/blob/master/sy-eval.ps).
 
+Since the example so far only executes right-to-left, it's a fully-right-associative equal-precedence evaluator. For added confusion, I'll try to add customization options while adding more features so the evaluation can be dynamically reconfigured. This may compensation for the restrictions on the input format.
+
+So first lets change it to left-associative. Each operator empties the stack before pushing itself.
+
+To add a *mode* parameter, we'll sneak it into the same dictionary as everything else, by moving the dictionary's delimiter around it and adding a name for it.
+
+    % (expression) mode  evaluate  number
+    /evaluate { % (str) mode
+        <<      % (str) mode <<
+        exch    % (str) << mode
+        /mode   % (str) << mode /mode
+        exch    % (str) << /mode mode
+                % (str) << /mode mode ...
+
+And in the `nametype` procedure, we'll execute a different behavior depending upon the mode.
+
+            /nametype {
+                mode /left eq {
+                    /oper exch def
+                    evstack stackisempty not {
+                        evstack stackpop exec
+                    } if
+                    evstack /oper load stackpush % load oper to avoid executing
+                } if
+                mode /right eq { evstack exch stackpush } if
+            }
+
+So altogether, it now looks like this:
+
+    % (expression) mode  evaluate  number
+    /evaluate {
+        << exch /mode exch
+            /evstack << /arr 10 array /ptr -1 >>
+            /integertype { }   % do nothing
+            /realtype 1 index  % duplicate the integertype procedure
+            /nametype {
+                mode /left eq {
+                    /oper exch def
+                    evstack stackisempty not {
+                        evstack stackpop exec
+                    } if
+                    evstack /oper load stackpush % load oper to avoid executing
+                } if
+                mode /right eq { evstack exch stackpush } if
+            }
+            /+ { add }
+            /- { sub }
+            /* { dup === mul }
+            /  { div } % a bare slash yields a null-name
+        >> begin
+        dup print ( = ) print
+
+        { % (str)                  VVV accumulate results on the operand stack
+            token not {exit} if  % ... (rem) tok
+            exch /rem exch def   % ... tok
+            dup type exec        % ...
+            rem                  % ... rem
+        } loop
+        {
+            evstack stackisempty { exit } if
+            evstack stackpop exec
+        } loop
+        =
+        end
+    }
+
+Now, unlike my description, I've snuck in some printing of results so it actually looks like something when executing. And for debugging, my first step is usually to add `pstack()=` at strategic points to see what's on the stack. Calling `=` upon an empty string `()` simply prints a new line. If there are multiple `pstack`s being executed, this helpsto keep them distinct. As a further debugging step I might insert things like `(1)=` `(2)=` `(A)=` `(B)=` to detect the control-flow. Or to track a specific value at a specific point a simple `dup ==` is often very useful. These do tend to pollute my code from time to time. And removing (or suppressing) them later can be a searching challenge.
+
