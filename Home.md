@@ -136,7 +136,7 @@ The first step is to read a token from the string. We can use the postscript sca
 
     (5 + 5) token  %  (+ 5) 5 true
 
-`token` returns a boolean on the top of stack indicating whether it could successfully read a token from the string. If `true`, it also returns the new token and the remaining string on the stack. If `false`, it also returns input string (with initial whitespace removed) but of course no new token. For our current purposes we'll assume correct input and `pop` the boolean. Next we need to do one of several things depending upon the type of token we have read.
+`token` returns a boolean on the top of stack indicating whether it could successfully read a token from the string. If `true`, it also returns the new token and the remaining string on the stack. If `false`, it returns nothing else. For our current purposes we'll assume correct input and `pop` the boolean. Next we need to do one of several things depending upon the type of token we have read.
 
 The type of an object may be discovered by using the `type` operator. It yields a nametype object which designates the type. A number can be an `integertype` or `realtype`. A punctuation symbol (if surrounded by whitespace) will be returned as a nametype object. So to deal with numbers and punctuation (our expressions's arithmetic operators) we need to handle 3 cases. And we can do this conveniently by defining procedures with the names `integertype` `realtype` and `nametype` and simply executing the typename to call the correct procedure. Conveniently for this purpose, the `type` operator returns its result as an executable name.
 
