@@ -190,4 +190,5 @@ And, I actually changed my mind about popping the boolean because that's a good 
         end
     } def
 
+The functions defined so far are available in [sy-eval.ps](https://github.com/luser-dr00g/pstut/blob/master/sy-eval.ps).
 
