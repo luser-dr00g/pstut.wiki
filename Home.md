@@ -123,7 +123,7 @@ But back to the stack. If the stack is empty, attempting to pop it will attempt 
         /ptr get 0 lt
     } def
 
-Now that we have a data structure, let's do something with it. A fun, and useful program is an expression evaluator. The Shunting-Yard algorithm uses a stack to store intermediate results as the calculation proceeds.
+Now that we have a data structure, let's do something with it. A fun, and useful program is an expression evaluator. The Shunting-Yard algorithm uses a stack to store intermediate results and another one for deferred operators as the calculation proceeds. We can use the system operand stack for intermediate values, but our custom stack will be invaluable for storing the deferred operators.
 
 So for the outer frame, we have the master procedure `evaluate` which accepts a string and yields the numeric result.
 
