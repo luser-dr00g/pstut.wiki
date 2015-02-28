@@ -260,3 +260,5 @@ So altogether, it now looks like this:
 
 Now, unlike my description, I've snuck in some printing of results so it actually looks like something when executing. And for debugging, my first step is usually to add `pstack()=` at strategic points to see what's on the stack. Calling `=` upon an empty string `()` simply prints a new line. If there are multiple `pstack`s being executed, this helpsto keep them distinct. As a further debugging step I might insert things like `(1)=` `(2)=` `(A)=` `(B)=` to detect the control-flow. Or to track a specific value at a specific point a simple `dup ==` is often very useful. These do tend to pollute my code from time to time. And removing (or suppressing) them later can be a searching challenge.
 
+The new version (and supporting functions) are collected in [sy-eval2.ps](https://github.com/luser-dr00g/pstut/blob/master/sy-eval2.ps).
+
