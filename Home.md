@@ -239,7 +239,7 @@ So altogether, it now looks like this:
             }
             /+ { add }
             /- { sub }
-            /* { dup === mul }
+            /* { mul }
             /  { div } % a bare slash yields a null-name
         >> begin
         dup print ( = ) print
