@@ -262,3 +262,58 @@ Now, unlike my description, I've snuck in some printing of results so it actuall
 
 The new version (and supporting functions) are collected in [sy-eval2.ps](https://github.com/luser-dr00g/pstut/blob/master/sy-eval2.ps).
 
+The next refinement is dealing with the precedence of arithmetic operators. The way [I've implemented this before](http://codegolf.stackexchange.com/a/8732/2381) involved making an array to associate the operator's name with its procedure and precedence *and* associativity on one line. Then the array is traversed to produce three dictionaries, one each for the *name/procedure*, *name/precedence*, and *name/associativity* pairs. But this doesn't sit well with the code as I've written it so far here, particularly with the dictionary construction *inside* the function.
+
+So let's refactor a little. Pull the dictionary out at least. Then wrap the arithmetic operator functions in little arrays. And now, instead just popping and executing, we have to load the array by the operator's name (`+`,`-`, etc.) and extract the first element which is the procedure, and execute that.
+
+Producing this, which yields the same results.
+
+    /evdict << 
+        /evstack << /arr 10 array /ptr -1 >>
+        /integertype { }   % do nothing
+        /realtype 1 index  % duplicate the integertype procedure
+        /nametype {
+            mode /left eq {
+                /oper exch def
+                %pstack()=
+                evstack stackisempty not {
+                    evstack stackpop
+                    load 0 get
+                    exec
+                } if
+                evstack /oper load stackpush % load oper to avoid executing
+            } if
+            mode /right eq { evstack exch stackpush } if
+        }
+        /+ [{ add }]
+        /- [{ sub }]
+        /* [{ mul }]
+        /  [{ div }]
+    >> def
+
+    % (expression) mode  evaluate  number
+    /evaluate {
+
+        evdict begin
+        /mode exch def
+        dup print ( = ) print
+
+        { % (str)                  VVV accumulate results on the operand stack
+            token not {exit} if  % ... (rem) tok
+            exch /rem exch def   % ... tok
+            dup type exec        % ...
+            rem                  % ... rem
+        } loop
+        {
+            evstack stackisempty { exit } if
+            evstack stackpop
+            load 0 get
+            exec
+        } loop
+        =
+        end
+    } def
+
+But now we can simply put extra data in these arrays for the precedence and associativity, without the 3-dictioary approach I've used before.
+
+
