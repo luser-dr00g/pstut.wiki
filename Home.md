@@ -316,4 +316,5 @@ Producing this, which yields the same results.
 
 But now we can simply put extra data in these arrays for the precedence and associativity, without the 3-dictioary approach I've used before.
 
+The completed 4-function calculator/evaluator with selectable right/left/full-precedence semantics is implemented in [sy-eval3.ps](https://github.com/luser-dr00g/pstut/blob/master/sy-eval3.ps).
 
